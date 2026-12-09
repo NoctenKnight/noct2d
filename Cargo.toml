@@ -1,9 +1,9 @@
 [package]
 name = "noct2d"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Headless, pure-Rust 2D vector and logo design engine built for AI agents"
-license = "MIT"
+license = "Apache-2.0"
 repository = "https://github.com/noctenknight/noct2d"
 homepage = "https://github.com/noctenknight/noct2d"
 readme = "README.md"
