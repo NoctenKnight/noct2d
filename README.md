@@ -1,3 +1,10 @@
+<p align="center">
+  <img src="assets/noct2d_logo.png" width="128" alt="noct2d logo"/>
+</p>
+<p align="center">
+  <em>Logo designed with <code>noct2d</code> Pipe DSL &amp; verified with <a href="https://github.com/noctenknight/opensight">Opensight</a>.</em>
+</p>
+
 # noct2d
 
 **A headless, pure-Rust 2D vector and logo design engine built for AI agents.**
@@ -141,7 +148,10 @@ Pairing `noct2d` with **[Opensight](https://github.com/noctenknight/opensight)**
 1. Generate and lint vector geometry in `noct2d` (`eval` → `inspect --overlay` → `export`).
 2. Run `opensight inspect logo.png --compare reference.png --brief --json` (or `--compare-last` across iterations) to catch visual regressions, pixel diffs, and layout/contrast issues automatically before shipping.
 
+## Contact & Collaboration
+
+For questions, feedback, or collaboration: **contact@kartikchadra.com**
+
 ## License
 
 MIT
-# noct2d
