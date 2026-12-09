@@ -1,0 +1,8 @@
+/target/
+.opensight/
+previews/
+.DS_Store
+*.log
+npm/node_modules/
+npm/bin/noct2d-bin
+npm/bin/noct2d-bin.exe

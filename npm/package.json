@@ -1,0 +1,23 @@
+{
+  "name": "noct2d",
+  "version": "0.1.0",
+  "description": "Zero-install npx wrapper for noct2d — headless 2D vector & logo design engine for AI agents",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/noctenknight/noct2d.git"
+  },
+  "bin": {
+    "noct2d": "./bin/noct2d.js"
+  },
+  "scripts": {
+    "postinstall": "node ./scripts/install.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "bin/noct2d.js",
+    "scripts/install.js"
+  ]
+}
