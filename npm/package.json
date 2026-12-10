@@ -5,10 +5,10 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/noctenknight/noct2d.git"
+    "url": "git+https://github.com/noctenknight/noct2d.git"
   },
   "bin": {
-    "noct2d": "./bin/noct2d.js"
+    "noct2d": "bin/noct2d.js"
   },
   "scripts": {
     "postinstall": "node ./scripts/install.js"
