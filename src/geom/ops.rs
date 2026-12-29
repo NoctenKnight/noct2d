@@ -54,11 +54,13 @@ pub fn make_star(points: usize, outer_r: f64, inner_r: f64) -> BezPath {
     path
 }
 
-pub fn duplicate_transform(path: &BezPath, affine: Affine) -> BezPath {
+/// Append a mirrored copy of `path`. A reflection flips winding direction, so the copy is
+/// reversed; otherwise overlapping halves cancel into a hole under non-zero fill.
+pub fn duplicate_mirrored(path: &BezPath, affine: Affine) -> BezPath {
     let mut out = path.clone();
     let mut mirrored = path.clone();
     mirrored.apply_affine(affine);
-    for el in mirrored.elements() {
+    for el in mirrored.reverse_subpaths().elements() {
         out.push(*el);
     }
     out
