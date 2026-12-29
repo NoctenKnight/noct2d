@@ -1,12 +1,13 @@
 use super::anchor::Anchor;
 use super::booleans::{apply_boolean, BoolOp};
 use super::ops::{
-    duplicate_transform, make_circle, make_ellipse, make_polygon, make_rect, make_star,
+    duplicate_mirrored, make_circle, make_ellipse, make_polygon, make_rect, make_star,
     radial_array, round_corners, smooth_path,
 };
 use super::scene::{Scene, ShapeNode};
 use crate::dsl::{parse_program, Arg, PipeExpr, Stage, Statement, ValueExpr};
 use kurbo::{Affine, Vec2};
+use svgtypes::Paint;
 
 pub fn eval_script(scene: &mut Scene, script: &str) -> Result<(), String> {
     let program = parse_program(script).map_err(|e| e.to_string())?;
@@ -30,6 +31,7 @@ pub fn eval_script(scene: &mut Scene, script: &str) -> Result<(), String> {
 fn eval_command_or_expr(scene: &mut Scene, expr: &PipeExpr) -> Result<(), String> {
     if expr.stages.len() == 1 {
         if let Stage::Call { name, args, .. } = &expr.stages[0] {
+            check_args(name, args)?;
             match name.as_str() {
                 "canvas" => {
                     let w = get_number(args, 0, Some("width"))?;
@@ -99,6 +101,7 @@ fn eval_pipe_expr(scene: &Scene, expr: &PipeExpr) -> Result<ShapeNode, String> {
 }
 
 fn eval_primitive(name: &str, args: &[Arg]) -> Result<ShapeNode, String> {
+    check_args(name, args)?;
     let path = match name {
         "circle" => {
             let r = get_number(args, 0, Some("r"))?;
@@ -137,6 +140,7 @@ fn eval_primitive(name: &str, args: &[Arg]) -> Result<ShapeNode, String> {
 }
 
 fn apply_modifier(scene: &Scene, node: &mut ShapeNode, name: &str, args: &[Arg]) -> Result<(), String> {
+    check_args(name, args)?;
     match name {
         "union" | "subtract" | "intersect" | "xor" => {
             let op = match name {
@@ -164,10 +168,10 @@ fn apply_modifier(scene: &Scene, node: &mut ShapeNode, name: &str, args: &[Arg])
             node.path.apply_affine(Affine::scale_non_uniform(sx, sy));
         }
         "mirror_x" => {
-            node.path = duplicate_transform(&node.path, Affine::scale_non_uniform(-1.0, 1.0));
+            node.path = duplicate_mirrored(&node.path, Affine::scale_non_uniform(-1.0, 1.0));
         }
         "mirror_y" => {
-            node.path = duplicate_transform(&node.path, Affine::scale_non_uniform(1.0, -1.0));
+            node.path = duplicate_mirrored(&node.path, Affine::scale_non_uniform(1.0, -1.0));
         }
         "flip_x" => {
             node.path.apply_affine(Affine::scale_non_uniform(-1.0, 1.0));
@@ -210,7 +214,7 @@ fn apply_modifier(scene: &Scene, node: &mut ShapeNode, name: &str, args: &[Arg])
             if color.eq_ignore_ascii_case("none") {
                 node.fill = None;
             } else {
-                node.fill = Some(color);
+                node.fill = Some(check_color(color)?);
             }
         }
         "stroke" => {
@@ -219,12 +223,57 @@ fn apply_modifier(scene: &Scene, node: &mut ShapeNode, name: &str, args: &[Arg])
             if color.eq_ignore_ascii_case("none") || width <= 0.0 {
                 node.stroke = None;
             } else {
-                node.stroke = Some((color, width));
+                node.stroke = Some((check_color(color)?, width));
             }
         }
         other => return Err(format!("unknown modifier '{other}'")),
     }
     Ok(())
+}
+
+/// Reject surplus or misspelled arguments instead of silently ignoring them.
+/// `<...>` marks positional-only parameters. Unknown functions are reported by the caller.
+fn check_args(func: &str, args: &[Arg]) -> Result<(), String> {
+    let params: &[&str] = match func {
+        "canvas" => &["width", "height"],
+        "delete" | "z_front" | "z_back" => &["<name>"],
+        "clear" | "mirror_x" | "mirror_y" | "flip_x" | "flip_y" => &[],
+        "circle" | "round_corners" => &["r"],
+        "ellipse" => &["rx", "ry"],
+        "rect" => &["w", "h", "r"],
+        "polygon" => &["sides", "r"],
+        "star" => &["points", "outer_r", "inner_r"],
+        "capsule" | "pill" => &["w", "h"],
+        "union" | "subtract" | "intersect" | "xor" => &["<shape>"],
+        "translate" | "move" => &["dx", "dy"],
+        "rotate" => &["deg"],
+        "scale" => &["sx", "sy"],
+        "radial_array" | "smooth" => &["n"],
+        "align" => &["<anchor>"],
+        "snap" => &["<self_anchor>", "<target.anchor>", "offset"],
+        "fill" => &["color"],
+        "stroke" => &["color", "width"],
+        _ => return Ok(()),
+    };
+    let usage = || format!("usage: {func}({})", params.join(", "));
+    for name in args.iter().filter_map(|a| a.name.as_deref()) {
+        if !params.contains(&name) {
+            return Err(format!("unknown argument '{name}' for '{func}'; {}", usage()));
+        }
+    }
+    if args.len() > params.len() {
+        return Err(format!("too many arguments for '{func}'; {}", usage()));
+    }
+    Ok(())
+}
+
+fn check_color(color: String) -> Result<String, String> {
+    match Paint::from_str(&color) {
+        Ok(Paint::Color(_) | Paint::CurrentColor) => Ok(color),
+        _ => Err(format!(
+            "invalid color '{color}' (expected \"#HEX\", a CSS color name, or \"none\")"
+        )),
+    }
 }
 
 fn find_arg<'a>(args: &'a [Arg], pos: usize, name: Option<&str>) -> Option<&'a Arg> {
